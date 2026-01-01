@@ -1,0 +1,99 @@
+ptions GraphQL
+La gestion des exceptions dans un service GraphQL est essentielle pour fournir des messages d'erreur clairs et utiles aux utilisateurs. Cette étape explique comment personnaliser la gestion des exceptions dans Spring Boot avec GraphQL.
+Définition de la classe GraphQLExceptionHandler
+La classe suivante étend DataFetcherExceptionResolverAdapter pour intercepter et personnaliser les erreurs déclenchées lors des requêtes GraphQL.
+@Component
+public class GraphQLExceptionHandler extends DataFetcherExceptionResolverAdapter {
+    @Override
+    protected GraphQLError resolveToSingleError(Throwable ex, DataFetchingEnvironment env) {
+        return new GraphQLError() {
+            @Override
+            public String getMessage() {
+                return ex.getMessage();
+            }
+            
+            @Override
+            public List<SourceLocation> getLocations() {
+                return null;
+            }
+            
+            @Override
+            public ErrorClassification getErrorType() {
+                return null;
+            }
+        };
+    }
+}
+Explications détaillées des annotations et de la classe
+@Component :
+Cette annotation marque la classe comme un composant Spring. Elle sera automatiquement détectée et gérée par le conteneur Spring.
+Cela permet à Spring de l'enregistrer comme un résolveur d'erreurs pour les requêtes GraphQL.
+DataFetcherExceptionResolverAdapter :
+Classe de base fournie par GraphQL Spring Boot pour personnaliser la gestion des exceptions.
+Elle offre une méthode resolveToSingleError que l'on peut redéfinir pour retourner un objet GraphQLError.
+resolveToSingleError(Throwable ex, DataFetchingEnvironment env) :
+Cette méthode est appelée lorsqu'une exception est levée dans le processus de résolution des requêtes GraphQL.
+Elle prend deux paramètres :
+Throwable ex : l'exception qui a été levée.
+DataFetchingEnvironment env : contient le contexte d'exécution, comme les arguments de la requête.
+La méthode retourne un objet anonyme implémentant GraphQLError.
+GraphQLError :
+Interface qui définit la structure des erreurs retournées au client.
+Les trois méthodes redéfinies dans cet exemple sont :
+getMessage() : retourne le message d'erreur à afficher. Ici, il reprend le message de l'exception levée.
+getLocations() : retourne les emplacements dans la requête où l'erreur s'est produite (ici, null pour simplifier).
+getErrorType() : retourne le type d'erreur (ici, null pour simplifier).
+Exemple de fonctionnement
+Lorsqu'une méthode de résolution d'une requête GraphQL lève une exception, comme dans le cas de compteById :
+if (compte == null) {
+    throw new RuntimeException(String.format("Compte %s not found", id));
+}
+L'exception est interceptée par GraphQLExceptionHandler.
+La méthode resolveToSingleError est appelée pour créer un objet GraphQLError.
+Le message d'erreur est renvoyé au client GraphQL sous la forme suivante :
+{
+    "errors": [
+        {
+            "message": "Compte 42 not found",
+            "locations": null,
+            "path": null
+        }
+    ]
+}
+Avantages de cette gestion des erreurs
+Clarté : les utilisateurs reçoivent des messages d'erreur explicites, adaptés à leur requête.
+Personnalisation : chaque type d'erreur peut être formaté selon les besoins spécifiques du projet.
+Sécurité : en masquant les détails internes de l'exception, on évite de divulguer des informations sensibles sur l'application.
+Remarque : Cette classe permet une personnalisation complète de la gestion des erreurs dans les requêtes GraphQL, en assurant des retours d'erreur compréhensibles pour les clients tout en facilitant le débogage côté serveur.enum TypeCompte {
+    COURANT
+    EPARGNE
+}
+
+type Query {
+    allComptes: [Compte]
+    compteById(id : ID):Compte
+    totalSolde: SoldeStats
+}
+
+type Compte {
+    id: ID
+    solde: Float
+    dateCreation: String
+    type: TypeCompte
+}
+
+type Mutation {
+    saveCompte(compte:CompteRequest):Compte
+}
+
+input CompteRequest {
+    solde: Float
+    dateCreation: String
+    type: TypeCompte
+}
+
+type SoldeStats {
+    count: Int
+    sum: Float
+    average: Float
+}
